@@ -8,10 +8,21 @@ import { Dialog } from "primereact/dialog";
 import { InputNumber } from "primereact/inputnumber";
 import { Toast } from "primereact/toast";
 import { ProgressBar } from "primereact/progressbar";
+import { Tooltip } from "primereact/tooltip";
 import {
   MagnifyingGlassIcon,
   PencilSquareIcon,
+  InformationCircleIcon,
+  ArrowUpTrayIcon,
+  ArrowDownTrayIcon,
 } from "@heroicons/react/24/outline";
+import {
+  exportBalancesToCSV,
+  parseBalancesFromCSV,
+  generateBalanceTemplate,
+  downloadCSV,
+  triggerFileUpload,
+} from "../../utils/csvHandler";
 
 const AdminLeaveBalance = () => {
   const { leaveBalances, updateLeaveBalance, leaveRules } = useLeave();
@@ -40,8 +51,30 @@ const AdminLeaveBalance = () => {
     setEditDialog(true);
   };
 
+  const handleValueChange = (e) => {
+    const newValue = e.value || 0;
+    if (selectedBalance && newValue > selectedBalance.annualLimit) {
+      toast.current.show({
+        severity: "warn",
+        summary: "Limit Exceeded",
+        detail: `Balance cannot exceed annual limit of ${selectedBalance.annualLimit} days`,
+        life: 3000,
+      });
+      return;
+    }
+    setEditValue(newValue);
+  };
+
   const saveBalance = () => {
     if (!selectedBalance) return;
+    if (editValue > selectedBalance.annualLimit) {
+      toast.current.show({
+        severity: "error",
+        summary: "Invalid Value",
+        detail: `Balance cannot exceed annual limit of ${selectedBalance.annualLimit} days`,
+      });
+      return;
+    }
     updateLeaveBalance(
       selectedBalance.employeeId,
       selectedBalance.leaveType,
@@ -126,23 +159,115 @@ const AdminLeaveBalance = () => {
       icon={<PencilSquareIcon className="h-4 w-4" />}
       className="p-button-text p-button-sm"
       tooltip="Edit Balance"
+      tooltipOptions={{ position: "left", mouseTrack: true, mouseTrackTop: 15 }}
       onClick={() => openEditDialog(row)}
     />
   );
 
+  // Import/Export functions
+  const handleExportBalances = () => {
+    const csv = exportBalancesToCSV(leaveBalances, leaveRules);
+    downloadCSV(
+      csv,
+      `leave_balances_${new Date().toISOString().split("T")[0]}.csv`
+    );
+    toast.current.show({
+      severity: "success",
+      summary: "Exported",
+      detail: `${leaveBalances.length} employee balance(s) exported to CSV`,
+    });
+  };
+
+  const handleExportTemplate = () => {
+    const csv = generateBalanceTemplate(leaveRules);
+    downloadCSV(csv, "balance_template.csv");
+    toast.current.show({
+      severity: "info",
+      summary: "Template Downloaded",
+      detail: "Use this template to import balances",
+    });
+  };
+
+  const handleImportBalances = () => {
+    triggerFileUpload((content, filename, error) => {
+      if (error) {
+        toast.current.show({
+          severity: "error",
+          summary: "Import Failed",
+          detail: error,
+        });
+        return;
+      }
+
+      const result = parseBalancesFromCSV(content, leaveRules);
+
+      if (!result.success) {
+        toast.current.show({
+          severity: "error",
+          summary: "Import Failed",
+          detail: result.errors?.join("; ") || "Invalid CSV format",
+          life: 5000,
+        });
+        return;
+      }
+
+      // Update balances
+      let updated = 0;
+      result.data.forEach((row) => {
+        Object.entries(row.balances).forEach(([leaveType, balanceData]) => {
+          updateLeaveBalance(row.employeeId, leaveType, balanceData.balance);
+          updated++;
+        });
+      });
+
+      toast.current.show({
+        severity: "success",
+        summary: "Import Complete",
+        detail:
+          `${updated} balance(s) imported successfully` +
+          (result.errors ? `. Warnings: ${result.errors.length}` : ""),
+        life: 4000,
+      });
+    });
+  };
+
   const header = (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 flex-wrap">
       <div className="relative">
         <MagnifyingGlassIcon className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         <InputText
           value={globalFilter}
           onChange={(e) => setGlobalFilter(e.target.value)}
           placeholder="Search employees..."
-          className="pl-9 text-sm h-9"
+          className="search-with-icon text-sm h-9"
         />
       </div>
-      <div className="text-sm text-gray-500">
-        {flattenedBalances.length} balance record(s)
+      <div className="flex items-center gap-2">
+        <Button
+          icon={<ArrowUpTrayIcon className="h-4 w-4" />}
+          className="p-button-sm p-button-outlined"
+          tooltip="Import from CSV"
+          tooltipOptions={{ position: "top" }}
+          onClick={handleImportBalances}
+        />
+        <Button
+          icon={<ArrowDownTrayIcon className="h-4 w-4" />}
+          className="p-button-sm p-button-outlined"
+          tooltip="Export to CSV"
+          tooltipOptions={{ position: "top" }}
+          onClick={handleExportBalances}
+        />
+        <Button
+          label="Template"
+          icon={<ArrowDownTrayIcon className="h-4 w-4 mr-1" />}
+          className="p-button-sm p-button-text"
+          tooltip="Download CSV template"
+          tooltipOptions={{ position: "top" }}
+          onClick={handleExportTemplate}
+        />
+        <span className="text-sm text-gray-500 ml-2">
+          {flattenedBalances.length} balance record(s)
+        </span>
       </div>
     </div>
   );
@@ -236,21 +361,6 @@ const AdminLeaveBalance = () => {
         onHide={() => setEditDialog(false)}
         header="Edit Leave Balance"
         className="w-[450px]"
-        footer={
-          <div className="flex justify-end gap-3 px-6 py-4 bg-gray-50 border-t">
-            <Button
-              label="Cancel"
-              icon="pi pi-times"
-              className="p-button-text"
-              onClick={() => setEditDialog(false)}
-            />
-            <Button
-              label="Save Changes"
-              icon="pi pi-check"
-              onClick={saveBalance}
-            />
-          </div>
-        }
       >
         {selectedBalance && (
           <div className="space-y-4 px-6 py-4">
@@ -269,23 +379,52 @@ const AdminLeaveBalance = () => {
               </div>
             </div>
             <div>
-              <label className="text-sm text-gray-700 block mb-1">
+              <label className="text-sm text-gray-700 flex items-center gap-1 mb-2">
                 New Balance
+                <InformationCircleIcon
+                  className="h-4 w-4 text-gray-400 cursor-help"
+                  data-pr-tooltip="Adjust the leave balance for this employee. The value cannot exceed the annual limit for this leave type."
+                  data-pr-position="top"
+                />
               </label>
               <InputNumber
                 value={editValue}
-                onValueChange={(e) => setEditValue(e.value)}
+                onValueChange={handleValueChange}
                 className="w-full"
                 min={0}
+                max={selectedBalance.annualLimit}
                 showButtons
+                buttonLayout="horizontal"
+                incrementButtonIcon="pi pi-plus"
+                decrementButtonIcon="pi pi-minus"
               />
-              <div className="text-xs text-gray-500 mt-1">
+              <div className="text-xs text-gray-500 mt-2">
                 Annual limit: {selectedBalance.annualLimit} days
               </div>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <Button
+                label="Cancel"
+                icon="pi pi-times"
+                className="p-button-text"
+                onClick={() => setEditDialog(false)}
+              />
+              <Button
+                label="Save Changes"
+                icon="pi pi-check"
+                onClick={saveBalance}
+              />
             </div>
           </div>
         )}
       </Dialog>
+
+      <Tooltip
+        target="[data-pr-tooltip]"
+        position="top"
+        showDelay={300}
+        hideDelay={300}
+      />
     </div>
   );
 };

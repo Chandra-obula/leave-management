@@ -361,6 +361,11 @@
   transition: border-color 0.2s, box-shadow 0.2s !important;
 }
 
+/* Search input with icon - override left padding */
+.p-inputtext.search-with-icon {
+  padding-left: 2.5rem !important;
+}
+
 .p-inputtext:enabled:hover {
   border-color: #9ca3af !important;
 }
@@ -444,20 +449,55 @@
 
 /* TabView Active Indicator */
 .p-tabview .p-tabview-nav li .p-tabview-nav-link {
-  border-bottom: 2px solid transparent !important;
+  border-bottom: 3px solid transparent !important;
   transition: all 0.2s !important;
+  background: transparent !important;
+  border-radius: 0.375rem 0.375rem 0 0 !important;
+}
+
+.p-tabview .p-tabview-nav li .p-tabview-nav-link:hover {
+  background: #f3f4f6 !important;
 }
 
 .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
-  border-bottom: 2px solid #3b82f6 !important;
+  border-bottom: 3px solid #3b82f6 !important;
   color: #3b82f6 !important;
   font-weight: 600 !important;
+  background: #eff6ff !important;
 }
 
 /* Prevent TabView from causing layout shifts */
 .p-tabview .p-tabview-panels {
   padding: 0 !important;
-  overflow: visible !important;
+}
+
+/* Leave Rules TabView - constrain overflow to table only */
+.leave-rules-tabview .p-tabview-panels {
+  overflow: hidden !important;
+}
+
+.leave-rules-tabview .p-tabview-panel {
+  overflow: hidden !important;
+}
+
+/* Ensure DataTable horizontal scroll is contained */
+.p-datatable-wrapper {
+  overflow-x: auto !important;
+}
+
+/* Tooltip positioning - prevent vertical text alignment */
+.p-tooltip {
+  max-width: 250px !important;
+  word-wrap: break-word !important;
+  white-space: normal !important;
+  text-align: left !important;
+  z-index: 9999 !important;
+}
+
+.p-tooltip .p-tooltip-text {
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.75rem !important;
+  line-height: 1.4 !important;
 }
 
 /* Ensure consistent width for layouts */

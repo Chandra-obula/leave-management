@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useLeave } from "../../context/LeaveContext";
 import { useAuth } from "../../context/AuthContext";
 import { DataTable } from "primereact/datatable";
@@ -10,7 +10,8 @@ import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
 import { Toast } from "primereact/toast";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { XMarkIcon, EyeIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon, EyeIcon, CalendarIcon } from "@heroicons/react/24/outline";
+import { parseISO, getYear } from "date-fns";
 
 const EmployeeLeaveLogs = () => {
   const { leaveRequests, deleteLeaveRequest } = useLeave();
@@ -20,6 +21,7 @@ const EmployeeLeaveLogs = () => {
 
   const [globalFilter, setGlobalFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState(null);
+  const [yearFilter, setYearFilter] = useState(new Date().getFullYear());
   const [detailDialog, setDetailDialog] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
 
@@ -27,8 +29,47 @@ const EmployeeLeaveLogs = () => {
     (r) => r.employeeId === user?.employeeId
   );
 
+  // Generate year options based on available data
+  const yearOptions = useMemo(() => {
+    const years = new Set();
+    const currentYear = new Date().getFullYear();
+    // Add current year and next year
+    years.add(currentYear);
+    years.add(currentYear + 1);
+    // Add years from existing requests
+    userRequests.forEach((req) => {
+      if (req.startDate) {
+        try {
+          const year = getYear(parseISO(req.startDate));
+          years.add(year);
+        } catch {
+          // ignore invalid dates
+        }
+      }
+    });
+    return Array.from(years)
+      .sort((a, b) => b - a)
+      .map((year) => ({
+        label: `${year} - ${year + 1}`,
+        value: year,
+      }));
+  }, [userRequests]);
+
   const filteredRequests = userRequests.filter((req) => {
-    return !statusFilter || req.status === statusFilter;
+    // Status filter
+    if (statusFilter && req.status !== statusFilter) return false;
+
+    // Year filter
+    if (yearFilter && req.startDate) {
+      try {
+        const reqYear = getYear(parseISO(req.startDate));
+        if (reqYear !== yearFilter) return false;
+      } catch {
+        // ignore invalid dates
+      }
+    }
+
+    return true;
   });
 
   const statusOptions = [
@@ -81,6 +122,11 @@ const EmployeeLeaveLogs = () => {
           icon={<EyeIcon className="h-4 w-4" />}
           className="p-button-text p-button-sm"
           tooltip="View"
+          tooltipOptions={{
+            position: "left",
+            mouseTrack: true,
+            mouseTrackTop: 15,
+          }}
           onClick={() => {
             setSelectedRequest(rowData);
             setDetailDialog(true);
@@ -91,6 +137,11 @@ const EmployeeLeaveLogs = () => {
             icon={<XMarkIcon className="h-4 w-4" />}
             className="p-button-text p-button-danger p-button-sm"
             tooltip="Cancel"
+            tooltipOptions={{
+              position: "left",
+              mouseTrack: true,
+              mouseTrackTop: 15,
+            }}
             onClick={() => handleCancel(rowData.id)}
           />
         )}
@@ -106,16 +157,29 @@ const EmployeeLeaveLogs = () => {
           value={globalFilter}
           onChange={(e) => setGlobalFilter(e.target.value)}
           placeholder="Search..."
-          className="pl-9 text-sm w-64"
+          className="search-with-icon text-sm w-64"
         />
       </div>
-      <Dropdown
-        value={statusFilter}
-        options={statusOptions}
-        onChange={(e) => setStatusFilter(e.value)}
-        placeholder="Filter Status"
-        className="w-40 text-sm"
-      />
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          <CalendarIcon className="h-4 w-4 text-gray-400" />
+          <Dropdown
+            value={yearFilter}
+            options={yearOptions}
+            onChange={(e) => setYearFilter(e.value)}
+            placeholder="Select Year"
+            className="w-36 text-sm"
+          />
+        </div>
+        <Dropdown
+          value={statusFilter}
+          options={statusOptions}
+          onChange={(e) => setStatusFilter(e.value)}
+          placeholder="Filter Status"
+          className="w-40 text-sm"
+          showClear
+        />
+      </div>
     </div>
   );
 
@@ -135,6 +199,8 @@ const EmployeeLeaveLogs = () => {
           header={header}
           globalFilter={globalFilter}
           globalFilterFields={[
+            "id",
+            "employeeName",
             "leaveTypeName",
             "status",
             "startDate",
@@ -148,31 +214,51 @@ const EmployeeLeaveLogs = () => {
           stripedRows
           size="small"
           scrollable
-          scrollHeight="400px"
+          scrollWidth="100%"
         >
           <Column
-            field="leaveTypeName"
-            header="Leave Type"
+            field="id"
+            header="ID"
             sortable
+            style={{ minWidth: "60px" }}
+          />
+          <Column
+            field="employeeName"
+            header="Employee Name"
+            body={() => <span className="text-sm">{user?.name || "You"}</span>}
+            style={{ minWidth: "140px" }}
+          />
+          <Column
+            field="department"
+            header="Department"
+            body={() => (
+              <span className="text-sm">{user?.department || "N/A"}</span>
+            )}
             style={{ minWidth: "120px" }}
           />
           <Column
-            field="startDate"
-            header="From"
+            field="leaveTypeName"
+            header="Type"
             sortable
             style={{ minWidth: "100px" }}
           />
           <Column
-            field="endDate"
-            header="To"
+            field="startDate"
+            header="Start Date"
             sortable
-            style={{ minWidth: "100px" }}
+            style={{ minWidth: "110px" }}
+          />
+          <Column
+            field="endDate"
+            header="End Date"
+            sortable
+            style={{ minWidth: "110px" }}
           />
           <Column
             field="days"
             header="Days"
             sortable
-            style={{ minWidth: "60px" }}
+            style={{ minWidth: "70px", textAlign: "center" }}
           />
           <Column
             header="Status"
@@ -182,9 +268,9 @@ const EmployeeLeaveLogs = () => {
             style={{ minWidth: "100px" }}
           />
           <Column
-            header="Actions"
+            header="Action"
             body={actionsTemplate}
-            style={{ minWidth: "80px" }}
+            style={{ minWidth: "100px" }}
           />
         </DataTable>
       </div>

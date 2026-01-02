@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { LeaveProvider } from "./context/LeaveContext";
+import { NotificationProvider } from "./context/NotificationContext";
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import AdminLayout from "./layouts/AdminLayout";
@@ -26,57 +27,59 @@ function App() {
     <Router>
       <AuthProvider>
         <LeaveProvider>
-          <Routes>
-            {/* Public Routes */}
-            <Route
-              path="/login"
-              element={
-                <PublicRoute>
-                  <Login />
-                </PublicRoute>
-              }
-            />
-
-            {/* Admin Routes */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute requireAdmin={true}>
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
+          <NotificationProvider>
+            <Routes>
+              {/* Public Routes */}
               <Route
-                index
-                element={<Navigate to="/admin/leaves/logs" replace />}
+                path="/login"
+                element={
+                  <PublicRoute>
+                    <Login />
+                  </PublicRoute>
+                }
               />
-              <Route path="leaves/logs" element={<AdminLeaveLogs />} />
-              <Route path="leaves/rules" element={<AdminLeaveRules />} />
-              <Route path="leaves/balance" element={<AdminLeaveBalance />} />
-            </Route>
 
-            {/* Employee Routes */}
-            <Route
-              path="/employee"
-              element={
-                <ProtectedRoute>
-                  <EmployeeLayout />
-                </ProtectedRoute>
-              }
-            >
+              {/* Admin Routes */}
               <Route
-                index
-                element={<Navigate to="/employee/apply" replace />}
-              />
-              <Route path="apply" element={<EmployeeApplyLeave />} />
-              <Route path="logs" element={<EmployeeLeaveLogs />} />
-              <Route path="rules" element={<EmployeeLeaveRules />} />
-            </Route>
+                path="/admin"
+                element={
+                  <ProtectedRoute requireAdmin={true}>
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route
+                  index
+                  element={<Navigate to="/admin/leaves/logs" replace />}
+                />
+                <Route path="leaves/logs" element={<AdminLeaveLogs />} />
+                <Route path="leaves/rules" element={<AdminLeaveRules />} />
+                <Route path="leaves/balance" element={<AdminLeaveBalance />} />
+              </Route>
 
-            {/* Default Redirect */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
+              {/* Employee Routes */}
+              <Route
+                path="/employee"
+                element={
+                  <ProtectedRoute>
+                    <EmployeeLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route
+                  index
+                  element={<Navigate to="/employee/apply" replace />}
+                />
+                <Route path="apply" element={<EmployeeApplyLeave />} />
+                <Route path="logs" element={<EmployeeLeaveLogs />} />
+                <Route path="rules" element={<EmployeeLeaveRules />} />
+              </Route>
+
+              {/* Default Redirect */}
+              <Route path="/" element={<Navigate to="/login" replace />} />
+              <Route path="*" element={<Navigate to="/login" replace />} />
+            </Routes>
+          </NotificationProvider>
         </LeaveProvider>
       </AuthProvider>
     </Router>

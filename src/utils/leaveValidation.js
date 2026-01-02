@@ -5,6 +5,7 @@ import {
   isAfter,
   addDays,
   subDays,
+  format,
 } from "date-fns";
 
 /**
@@ -236,7 +237,7 @@ export const formatDate = (dateStr, formatStr = "MMM dd, yyyy") => {
   if (!dateStr) return "";
   try {
     return format(parseISO(dateStr), formatStr);
-  } catch (error) {
+  } catch {
     return dateStr;
   }
 };

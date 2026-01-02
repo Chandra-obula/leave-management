@@ -111,26 +111,11 @@ const AdminLeaveLogs = () => {
     </span>
   );
 
-  const dateRangeTemplate = (row) => (
-    <div className="text-sm">
-      <div>{format(parseISO(row.startDate), "dd MMM yyyy")}</div>
-      <div className="text-xs text-gray-500">
-        to {format(parseISO(row.endDate), "dd MMM yyyy")}
-      </div>
-    </div>
-  );
-
   const daysTemplate = (row) => {
     const days =
       differenceInDays(parseISO(row.endDate), parseISO(row.startDate)) + 1;
     return <span className="font-medium text-sm">{days}</span>;
   };
-
-  const appliedOnTemplate = (row) => (
-    <span className="text-sm text-gray-600">
-      {format(parseISO(row.appliedOn), "dd MMM yyyy")}
-    </span>
-  );
 
   const statusTemplate = (row) => (
     <Tag
@@ -146,7 +131,11 @@ const AdminLeaveLogs = () => {
         icon={<EyeIcon className="h-4 w-4" />}
         className="p-button-text p-button-sm"
         tooltip="View Details"
-        tooltipOptions={{ position: "top" }}
+        tooltipOptions={{
+          position: "left",
+          mouseTrack: true,
+          mouseTrackTop: 15,
+        }}
         onClick={() => {
           setSelectedRequest(row);
           setViewDialog(true);
@@ -158,14 +147,22 @@ const AdminLeaveLogs = () => {
             icon={<CheckIcon className="h-4 w-4" />}
             className="p-button-text p-button-success p-button-sm"
             tooltip="Approve"
-            tooltipOptions={{ position: "top" }}
+            tooltipOptions={{
+              position: "left",
+              mouseTrack: true,
+              mouseTrackTop: 15,
+            }}
             onClick={() => handleAction(row, "approve")}
           />
           <Button
             icon={<XMarkIcon className="h-4 w-4" />}
             className="p-button-text p-button-danger p-button-sm"
             tooltip="Reject"
-            tooltipOptions={{ position: "top" }}
+            tooltipOptions={{
+              position: "left",
+              mouseTrack: true,
+              mouseTrackTop: 15,
+            }}
             onClick={() => handleAction(row, "reject")}
           />
         </>
@@ -182,7 +179,7 @@ const AdminLeaveLogs = () => {
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Search..."
-            className="pl-9 text-sm h-9"
+            className="search-with-icon text-sm h-9"
           />
         </div>
         <Dropdown
@@ -191,6 +188,7 @@ const AdminLeaveLogs = () => {
           onChange={(e) => setStatusFilter(e.value)}
           className="text-sm h-9"
           placeholder="Filter by Status"
+          showClear
         />
       </div>
       <div className="text-sm text-gray-500">
@@ -223,67 +221,81 @@ const AdminLeaveLogs = () => {
           showGridlines
           scrollable
           scrollHeight="calc(100vh - 280px)"
+          scrollWidth="100%"
           emptyMessage="No leave requests found"
           className="text-sm"
           sortField="appliedOn"
           sortOrder={-1}
         >
           <Column
+            field="id"
+            header="ID"
+            sortable
+            style={{ minWidth: "60px" }}
+          />
+          <Column
             field="employeeName"
-            header="Employee"
+            header="Employee Name"
             body={employeeTemplate}
             sortable
-            style={{ minWidth: "140px" }}
+            style={{ minWidth: "150px" }}
+          />
+          <Column
+            field="department"
+            header="Department"
+            body={(row) => (
+              <span className="text-sm">{row.department || "N/A"}</span>
+            )}
+            sortable
+            style={{ minWidth: "120px" }}
           />
           <Column
             field="leaveType"
             header="Type"
             body={leaveTypeTemplate}
             sortable
-            style={{ minWidth: "80px" }}
+            style={{ minWidth: "100px" }}
           />
           <Column
             field="startDate"
-            header="Period"
-            body={dateRangeTemplate}
+            header="Start Date"
+            body={(row) => (
+              <span className="text-sm">
+                {format(parseISO(row.startDate), "dd MMM yyyy")}
+              </span>
+            )}
+            sortable
+            style={{ minWidth: "120px" }}
+          />
+          <Column
+            field="endDate"
+            header="End Date"
+            body={(row) => (
+              <span className="text-sm">
+                {format(parseISO(row.endDate), "dd MMM yyyy")}
+              </span>
+            )}
             sortable
             style={{ minWidth: "120px" }}
           />
           <Column
             header="Days"
             body={daysTemplate}
-            style={{ minWidth: "60px", textAlign: "center" }}
-          />
-          <Column
-            field="reason"
-            header="Reason"
-            style={{ minWidth: "180px" }}
-          />
-          <Column
-            field="appliedOn"
-            header="Applied On"
-            body={appliedOnTemplate}
-            sortable
-            style={{ minWidth: "100px" }}
+            style={{ minWidth: "70px", textAlign: "center" }}
           />
           <Column
             field="status"
             header="Status"
             body={statusTemplate}
             sortable
-            style={{ minWidth: "90px" }}
+            style={{ minWidth: "100px" }}
           />
           <Column
-            field="approverRemarks"
-            header="Remarks"
-            style={{ minWidth: "120px" }}
-          />
-          <Column
-            header="Actions"
+            header="Action"
             body={actionsTemplate}
             frozen
             alignFrozen="right"
-            style={{ minWidth: "120px" }}
+            style={{ minWidth: "140px" }}
           />
         </DataTable>
       </div>
@@ -294,16 +306,6 @@ const AdminLeaveLogs = () => {
         onHide={() => setViewDialog(false)}
         header="Leave Request Details"
         className="w-[550px]"
-        footer={
-          <div className="flex justify-end px-6 py-4 bg-gray-50 border-t">
-            <Button
-              label="Close"
-              icon="pi pi-times"
-              className="p-button-text"
-              onClick={() => setViewDialog(false)}
-            />
-          </div>
-        }
       >
         {selectedRequest && (
           <div className="space-y-3 text-sm px-6 py-4">
@@ -352,6 +354,15 @@ const AdminLeaveLogs = () => {
                 <div>{selectedRequest.approverRemarks}</div>
               </div>
             )}
+
+            <div className="flex justify-end pt-4">
+              <Button
+                label="Close"
+                icon="pi pi-times"
+                className="p-button-text"
+                onClick={() => setViewDialog(false)}
+              />
+            </div>
           </div>
         )}
       </Dialog>
@@ -366,26 +377,6 @@ const AdminLeaveLogs = () => {
             : "Reject Leave Request"
         }
         className="w-[450px]"
-        footer={
-          <div className="flex justify-end gap-3 px-6 py-4 bg-gray-50 border-t">
-            <Button
-              label="Cancel"
-              icon="pi pi-times"
-              className="p-button-text"
-              onClick={() => setActionDialog(false)}
-            />
-            <Button
-              label={actionType === "approve" ? "Approve" : "Reject"}
-              icon={actionType === "approve" ? "pi pi-check" : "pi pi-times"}
-              className={
-                actionType === "approve"
-                  ? "p-button-success"
-                  : "p-button-danger"
-              }
-              onClick={confirmAction}
-            />
-          </div>
-        }
       >
         <div className="space-y-3 px-6 py-4">
           {selectedRequest && (
@@ -408,6 +399,25 @@ const AdminLeaveLogs = () => {
               onChange={(e) => setRemarks(e.target.value)}
               className="w-full"
               placeholder="Add remarks..."
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <Button
+              label="Cancel"
+              icon="pi pi-times"
+              className="p-button-text"
+              onClick={() => setActionDialog(false)}
+            />
+            <Button
+              label={actionType === "approve" ? "Approve" : "Reject"}
+              icon={actionType === "approve" ? "pi pi-check" : "pi pi-times"}
+              className={
+                actionType === "approve"
+                  ? "p-button-success"
+                  : "p-button-danger"
+              }
+              onClick={confirmAction}
             />
           </div>
         </div>

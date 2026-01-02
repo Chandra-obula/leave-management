@@ -330,19 +330,44 @@ export const LeaveProvider = ({ children }) => {
       );
   }, [leaveAssignments]);
 
-  // Leave Rules CRUD
-  const addLeaveRule = (rule) => {
-    setLeaveRules([...leaveRules, rule]);
+  // Leave Rules CRUD with audit fields
+  const addLeaveRule = (rule, createdBy = "Admin") => {
+    const ruleWithAudit = {
+      ...rule,
+      createdAt: new Date().toISOString(),
+      createdBy,
+      updatedAt: new Date().toISOString(),
+      updatedBy: createdBy,
+    };
+    setLeaveRules([...leaveRules, ruleWithAudit]);
   };
 
-  const updateLeaveRule = (id, updatedRule) => {
+  const updateLeaveRule = (id, updatedRule, updatedBy = "Admin") => {
     setLeaveRules(
-      leaveRules.map((rule) => (rule.id === id ? updatedRule : rule))
+      leaveRules.map((rule) =>
+        rule.id === id
+          ? {
+              ...updatedRule,
+              createdAt: rule.createdAt,
+              createdBy: rule.createdBy,
+              updatedAt: new Date().toISOString(),
+              updatedBy,
+            }
+          : rule
+      )
     );
   };
 
   const deleteLeaveRule = (id) => {
     setLeaveRules(leaveRules.filter((rule) => rule.id !== id));
+    // Also remove from all assignments
+    setLeaveAssignments(
+      leaveAssignments.map((emp) => ({
+        ...emp,
+        assignedRules:
+          emp.assignedRules?.filter((ruleId) => ruleId !== id) || [],
+      }))
+    );
   };
 
   // Leave Requests CRUD
@@ -428,8 +453,18 @@ export const LeaveProvider = ({ children }) => {
         )
       );
     } else {
-      // Create new assignment (would need employee data)
-      console.warn("Employee not found in assignments");
+      // Create new assignment with basic employee data
+      setLeaveAssignments([
+        ...leaveAssignments,
+        {
+          employeeId,
+          employeeName: "Unknown Employee",
+          department: "",
+          manager: "",
+          type: "Full Time",
+          assignedRules: ruleIds,
+        },
+      ]);
     }
   };
 
