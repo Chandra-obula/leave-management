@@ -14,6 +14,7 @@
 **Status**: ✅ **All Critical Features Implemented**
 
 ### Key Achievements:
+
 - ✅ Notifications System (100%)
 - ✅ Import/Export Functionality (100%)
 - ✅ Advanced Validations (100%)
@@ -142,6 +143,7 @@ export const useNotifications = () => {
 ```
 
 ### **Features Implemented**:
+
 - State management with localStorage persistence
 - CRUD operations: add, markAsRead, markAllAsRead, delete, clearAll
 - Notification types: success, error, warning, info
@@ -157,74 +159,78 @@ export const useNotifications = () => {
 ### **Key Functions Added**:
 
 #### **Core CSV Functions**:
+
 ```javascript
 // Parse CSV string into objects
 export const parseCSV = (csvString, requiredFields = []) => {
   // Validates headers, parses rows, handles quoted values
   // Returns { success: boolean, data?: object[], errors?: string[] }
-}
+};
 
 // Convert objects to CSV string
 export const toCSV = (data, columns) => {
   // Escapes special characters
   // Handles commas and quotes in values
-}
+};
 
 // Download CSV file
 export const downloadCSV = (content, filename) => {
   // Creates blob and triggers download
-}
+};
 
 // Trigger file upload dialog
 export const triggerFileUpload = (onFileRead, accept = ".csv") => {
   // Opens file picker
   // Reads file content
   // Calls callback with content or error
-}
+};
 ```
 
 #### **Assignment-Specific Functions**:
+
 ```javascript
 // Export assignments to CSV
 export const exportAssignmentsToCSV = (assignments, leaveRules) => {
   // Formats: EmployeeID, EmployeeName, Department, Manager, Type, AssignedRules
   // AssignedRules as semicolon-separated shortNames
-}
+};
 
 // Parse assignments from CSV
 export const parseAssignmentsFromCSV = (csvContent, leaveRules) => {
   // Validates EmployeeID and AssignedRules columns
   // Converts rule shortNames to IDs
   // Returns structured data with error reporting
-}
+};
 
 // Generate assignment template
 export const generateAssignmentTemplate = (leaveRules) => {
   // Creates sample CSV with all leave rules
-}
+};
 ```
 
 #### **Balance-Specific Functions**:
+
 ```javascript
 // Export balances to CSV
 export const exportBalancesToCSV = (balances, leaveRules) => {
   // Dynamic columns: EmployeeID, Name, Dept, Location
   // For each rule: {ShortName}_Balance, _Credited, _Applied
-}
+};
 
 // Parse balances from CSV
 export const parseBalancesFromCSV = (csvContent, leaveRules) => {
   // Validates numeric values
   // Constructs balance objects for each employee-rule combination
-}
+};
 
 // Generate balance template
 export const generateBalanceTemplate = (leaveRules) => {
   // Creates sample CSV with all balance columns
-}
+};
 ```
 
 ### **Error Handling**:
+
 - Validates required columns
 - Reports row-level errors with line numbers
 - Handles unknown leave rules
@@ -235,16 +241,15 @@ export const generateBalanceTemplate = (leaveRules) => {
 ## 3. `src/App.jsx` - Wrapped with NotificationProvider
 
 ### **Changes**:
+
 ```jsx
 // ADDED IMPORTS
 import { NotificationProvider } from "./context/NotificationContext";
 
 // MODIFIED JSX (wrapped Routes)
 <NotificationProvider>
-  <Routes>
-    {/* ... existing routes ... */}
-  </Routes>
-</NotificationProvider>
+  <Routes>{/* ... existing routes ... */}</Routes>
+</NotificationProvider>;
 ```
 
 **Impact**: All components now have access to notification context
@@ -256,21 +261,23 @@ import { NotificationProvider } from "./context/NotificationContext";
 ### **Changes Added**:
 
 #### **Modified addLeaveRule** - Added audit tracking:
+
 ```jsx
 const addLeaveRule = (ruleData) => {
   const newRule = {
     id: `rule_${Date.now()}`,
     ...ruleData,
-    createdAt: new Date().toISOString(),  // ✅ NEW
-    createdBy: user?.name || "Admin",     // ✅ NEW
-    updatedAt: new Date().toISOString(),  // ✅ NEW
-    updatedBy: user?.name || "Admin",     // ✅ NEW
+    createdAt: new Date().toISOString(), // ✅ NEW
+    createdBy: user?.name || "Admin", // ✅ NEW
+    updatedAt: new Date().toISOString(), // ✅ NEW
+    updatedBy: user?.name || "Admin", // ✅ NEW
   };
   setLeaveRules([...leaveRules, newRule]);
 };
 ```
 
 #### **Modified updateLeaveRule** - Preserves creation, updates modification:
+
 ```jsx
 const updateLeaveRule = (id, updates) => {
   setLeaveRules(
@@ -279,10 +286,10 @@ const updateLeaveRule = (id, updates) => {
         return {
           ...rule,
           ...updates,
-          createdAt: rule.createdAt,           // ✅ PRESERVE
-          createdBy: rule.createdBy,           // ✅ PRESERVE
+          createdAt: rule.createdAt, // ✅ PRESERVE
+          createdBy: rule.createdBy, // ✅ PRESERVE
           updatedAt: new Date().toISOString(), // ✅ UPDATE
-          updatedBy: user?.name || "Admin",    // ✅ UPDATE
+          updatedBy: user?.name || "Admin", // ✅ UPDATE
         };
       }
       return rule;
@@ -292,11 +299,12 @@ const updateLeaveRule = (id, updates) => {
 ```
 
 #### **Modified deleteLeaveRule** - CASCADE DELETE from assignments:
+
 ```jsx
 const deleteLeaveRule = (id) => {
   // Delete the rule
   setLeaveRules(leaveRules.filter((rule) => rule.id !== id));
-  
+
   // ✅ NEW: Remove rule from all employee assignments (cascade delete)
   setLeaveAssignments(
     leaveAssignments.map((assignment) => ({
@@ -310,6 +318,7 @@ const deleteLeaveRule = (id) => {
 ```
 
 ### **New Audit Fields**:
+
 - `createdAt`: ISO timestamp
 - `createdBy`: User name
 - `updatedAt`: ISO timestamp
@@ -322,18 +331,20 @@ const deleteLeaveRule = (id) => {
 ### **All Code Added** (~95 lines added to existing 207 lines):
 
 #### **New Imports**:
+
 ```jsx
-import { useRef, useEffect } from "react";  // Added useRef, useEffect
-import { useNotifications } from "../context/NotificationContext";  // NEW
-import { format } from "date-fns";  // NEW
+import { useRef, useEffect } from "react"; // Added useRef, useEffect
+import { useNotifications } from "../context/NotificationContext"; // NEW
+import { format } from "date-fns"; // NEW
 import {
-  BellIcon,      // NEW
-  CheckIcon,     // NEW
-  TrashIcon,     // NEW
+  BellIcon, // NEW
+  CheckIcon, // NEW
+  TrashIcon, // NEW
 } from "@heroicons/react/24/outline";
 ```
 
 #### **New State & Hooks**:
+
 ```jsx
 const {
   notifications,
@@ -348,6 +359,7 @@ const notificationRef = useRef(null);
 ```
 
 #### **Click-Outside Handler**:
+
 ```jsx
 useEffect(() => {
   const handleClickOutside = (event) => {
@@ -364,6 +376,7 @@ useEffect(() => {
 ```
 
 #### **Notification Icon Color Helper**:
+
 ```jsx
 const getNotificationIcon = (type) => {
   const colors = {
@@ -377,6 +390,7 @@ const getNotificationIcon = (type) => {
 ```
 
 #### **Notification Bell UI** (added to header):
+
 ```jsx
 <div className="relative" ref={notificationRef}>
   <button
@@ -395,9 +409,7 @@ const getNotificationIcon = (type) => {
   {notificationOpen && (
     <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-200 z-50 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
-        <h3 className="font-semibold text-gray-900">
-          Notifications
-        </h3>
+        <h3 className="font-semibold text-gray-900">Notifications</h3>
         {unreadCount > 0 && (
           <button
             onClick={markAllAsRead}
@@ -445,10 +457,7 @@ const getNotificationIcon = (type) => {
                     {notif.message}
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    {format(
-                      new Date(notif.timestamp),
-                      "MMM d, h:mm a"
-                    )}
+                    {format(new Date(notif.timestamp), "MMM d, h:mm a")}
                   </p>
                 </div>
               </div>
@@ -476,6 +485,7 @@ const getNotificationIcon = (type) => {
 ### **Changes**: Identical to AdminLayout notification implementation (~95 lines added)
 
 **Same Features**:
+
 - BellIcon with unread badge
 - Dropdown with notification list
 - Mark as read/Mark all read
@@ -490,6 +500,7 @@ const getNotificationIcon = (type) => {
 ### **Summary of Changes** (~900 lines added to 1118 existing):
 
 #### **New Imports Added**:
+
 ```jsx
 import { Checkbox } from "primereact/checkbox";
 import { Calendar } from "primereact/calendar";
@@ -514,6 +525,7 @@ import {
 #### **NEW: 4 Missing Form Fields Added**:
 
 1. **Accrual Period Dropdown**:
+
 ```jsx
 const accrualPeriods = [
   { label: "Beginning of Period", value: "BEGINNING" },
@@ -526,21 +538,20 @@ const accrualPeriods = [
   <Dropdown
     value={formData.accrualPeriod || "END"}
     options={accrualPeriods}
-    onChange={(e) =>
-      setFormData({ ...formData, accrualPeriod: e.value })
-    }
+    onChange={(e) => setFormData({ ...formData, accrualPeriod: e.value })}
     className="w-48"
     placeholder="Select period"
   />
-</div>
+</div>;
 ```
 
 2. **Credit on Present Day Basis Toggle**:
+
 ```jsx
 <div className="flex items-center gap-2">
   <span className="text-sm text-gray-700">
     Credit on Present Day Basis
-    <InformationCircleIcon />  {/* with tooltip */}
+    <InformationCircleIcon /> {/* with tooltip */}
   </span>
   <InputSwitch
     checked={formData.creditOnPresentDayBasis || false}
@@ -552,22 +563,22 @@ const accrualPeriods = [
 ```
 
 3. **Leave Encash Enabled Toggle**:
+
 ```jsx
 <div className="flex items-center justify-between py-2 border-t">
   <span className="text-sm text-gray-700">
     Leave Encash Enabled
-    <InformationCircleIcon />  {/* with tooltip */}
+    <InformationCircleIcon /> {/* with tooltip */}
   </span>
   <InputSwitch
     checked={formData.leaveEncashEnabled || false}
-    onChange={(e) =>
-      setFormData({ ...formData, leaveEncashEnabled: e.value })
-    }
+    onChange={(e) => setFormData({ ...formData, leaveEncashEnabled: e.value })}
   />
 </div>
 ```
 
 4. **Apply Leave for Next Year Till Dropdown**:
+
 ```jsx
 const months = [
   { label: "January", value: "January" },
@@ -577,7 +588,7 @@ const months = [
 <div className="flex items-center justify-between py-2 border-t">
   <span className="text-sm text-gray-700">
     Apply Leave for Next Year Till
-    <InformationCircleIcon />  {/* with tooltip */}
+    <InformationCircleIcon /> {/* with tooltip */}
   </span>
   <Dropdown
     value={formData.applyLeaveForNextYearTill || "December"}
@@ -588,23 +599,23 @@ const months = [
     className="w-40"
     placeholder="Select month"
   />
-</div>
+</div>;
 ```
 
 #### **NEW: Delete Protection with Warning**:
+
 ```jsx
 // Helper function
 const getRuleAssignmentCount = (ruleId) => {
-  return leaveAssignments.filter(
-    (a) => a.assignedRules?.includes(ruleId)
-  ).length;
+  return leaveAssignments.filter((a) => a.assignedRules?.includes(ruleId))
+    .length;
 };
 
 // Delete handler with protection
 const handleDeleteClick = (rule) => {
   const assignedCount = getRuleAssignmentCount(rule.id);
   setSelectedRule(rule);
-  
+
   if (assignedCount > 0) {
     confirmDialog({
       message: (
@@ -618,8 +629,8 @@ const handleDeleteClick = (rule) => {
             <strong>{assignedCount} employee(s)</strong>.
           </p>
           <p className="text-sm text-gray-600">
-            Deleting this rule will remove it from all assigned employees.
-            This action cannot be undone.
+            Deleting this rule will remove it from all assigned employees. This
+            action cannot be undone.
           </p>
         </div>
       ),
@@ -642,11 +653,15 @@ const handleDeleteClick = (rule) => {
 ```
 
 #### **NEW: Import/Export for Assignments**:
+
 ```jsx
 // Export assignments to CSV
 const handleExportAssignments = () => {
   const csv = exportAssignmentsToCSV(leaveAssignments, leaveRules);
-  downloadCSV(csv, `leave_assignments_${new Date().toISOString().split('T')[0]}.csv`);
+  downloadCSV(
+    csv,
+    `leave_assignments_${new Date().toISOString().split("T")[0]}.csv`
+  );
   toast.current.show({
     severity: "success",
     summary: "Exported",
@@ -678,7 +693,7 @@ const handleImportAssignments = () => {
     }
 
     const result = parseAssignmentsFromCSV(content, leaveRules);
-    
+
     if (!result.success) {
       toast.current.show({
         severity: "error",
@@ -701,7 +716,8 @@ const handleImportAssignments = () => {
     toast.current.show({
       severity: "success",
       summary: "Import Complete",
-      detail: `${updated} assignment(s) imported successfully` + 
+      detail:
+        `${updated} assignment(s) imported successfully` +
         (result.errors ? `. Warnings: ${result.errors.length}` : ""),
       life: 4000,
     });
@@ -710,10 +726,11 @@ const handleImportAssignments = () => {
 ```
 
 #### **NEW: Bulk Delete for Assignments**:
+
 ```jsx
 const handleBulkDeleteAssignments = () => {
   if (selectedEmployees.length === 0) return;
-  
+
   confirmDialog({
     message: `Are you sure you want to remove all leave rules from ${selectedEmployees.length} selected employee(s)?`,
     header: "Bulk Remove Assignments",
@@ -734,17 +751,20 @@ const handleBulkDeleteAssignments = () => {
 };
 
 // UI Button in header
-{selectedEmployees.length > 0 && (
-  <Button
-    label="Remove All Rules"
-    icon={<TrashIcon className="h-4 w-4 mr-1" />}
-    className="p-button-sm p-button-danger p-button-outlined"
-    onClick={handleBulkDeleteAssignments}
-  />
-)}
+{
+  selectedEmployees.length > 0 && (
+    <Button
+      label="Remove All Rules"
+      icon={<TrashIcon className="h-4 w-4 mr-1" />}
+      className="p-button-sm p-button-danger p-button-outlined"
+      onClick={handleBulkDeleteAssignments}
+    />
+  );
+}
 ```
 
 #### **NEW: Import/Export Buttons in Assign Tab Header**:
+
 ```jsx
 <div className="flex items-center gap-2">
   <Button
@@ -773,12 +793,14 @@ const handleBulkDeleteAssignments = () => {
 ```
 
 #### **NEW: Information Icons with Tooltips on ALL Form Fields**:
+
 Every field now has:
+
 ```jsx
 <label className="text-sm text-gray-700 flex items-center gap-1 mb-1">
   Field Name
-  <InformationCircleIcon 
-    className="h-4 w-4 text-gray-400 cursor-help" 
+  <InformationCircleIcon
+    className="h-4 w-4 text-gray-400 cursor-help"
     data-pr-tooltip="Helpful description of the field"
     data-pr-position="top"
   />
@@ -786,6 +808,7 @@ Every field now has:
 ```
 
 #### **NEW: Tooltip Component at Bottom**:
+
 ```jsx
 <Tooltip target="[data-pr-tooltip]" position="top" showDelay={300} hideDelay={300} />
 <ConfirmDialog />
@@ -798,6 +821,7 @@ Every field now has:
 ### **Changes Added** (~150 lines added to 328 existing):
 
 #### **New Imports**:
+
 ```jsx
 import { Tooltip } from "primereact/tooltip";
 import {
@@ -815,6 +839,7 @@ import {
 ```
 
 #### **NEW: Import/Export Functions**:
+
 ```jsx
 // Export balances
 const handleExportBalances = () => {
@@ -887,6 +912,7 @@ const handleImportBalances = () => {
 ```
 
 #### **NEW: Header with Import/Export Buttons**:
+
 ```jsx
 const header = (
   <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -931,6 +957,7 @@ const header = (
 ```
 
 #### **NEW: Enhanced Edit Dialog with Validation**:
+
 ```jsx
 // Value change handler with validation
 const handleValueChange = (e) => {
@@ -953,15 +980,16 @@ const handleValueChange = (e) => {
   onValueChange={handleValueChange}
   className="w-full"
   min={0}
-  max={selectedBalance.annualLimit}  // ✅ NEW
+  max={selectedBalance.annualLimit} // ✅ NEW
   showButtons
   buttonLayout="horizontal"
   incrementButtonIcon="pi pi-plus"
   decrementButtonIcon="pi pi-minus"
-/>
+/>;
 ```
 
 #### **NEW: Information Icon with Tooltip**:
+
 ```jsx
 <label className="text-sm text-gray-700 flex items-center gap-1 mb-2">
   New Balance
@@ -970,15 +998,17 @@ const handleValueChange = (e) => {
     data-pr-tooltip="Adjust the leave balance for this employee. The value cannot exceed the annual limit for this leave type."
     data-pr-position="top"
   />
-</label>
+</label>;
 
-{/* At bottom of component */}
+{
+  /* At bottom of component */
+}
 <Tooltip
   target="[data-pr-tooltip]"
   position="top"
   showDelay={300}
   hideDelay={300}
-/>
+/>;
 ```
 
 ---
@@ -988,6 +1018,7 @@ const handleValueChange = (e) => {
 ### **Changes** (~50 lines modified):
 
 #### **Updated Tooltip Positioning**:
+
 ```jsx
 // Before: tooltipOptions={{ position: "top" }}
 // After:
@@ -999,6 +1030,7 @@ tooltipOptions={{
 ```
 
 #### **Enhanced Table Columns**:
+
 ```jsx
 // Added ID column
 <Column
@@ -1045,6 +1077,7 @@ tooltipOptions={{
 ```
 
 #### **Added showClear to Status Filter**:
+
 ```jsx
 <Dropdown
   value={statusFilter}
@@ -1052,11 +1085,12 @@ tooltipOptions={{
   onChange={(e) => setStatusFilter(e.value)}
   className="text-sm h-9"
   placeholder="Filter by Status"
-  showClear  // ✅ NEW
+  showClear // ✅ NEW
 />
 ```
 
 #### **Moved Buttons Inside Dialog Content**:
+
 Buttons moved from footer prop to inside content for better responsive layout
 
 ---
@@ -1066,11 +1100,12 @@ Buttons moved from footer prop to inside content for better responsive layout
 ### **Major Changes** (~200 lines added/modified):
 
 #### **New Imports**:
+
 ```jsx
-import { useMemo } from "react";  // Added
-import { useNotifications } from "../../context/NotificationContext";  // NEW
-import { Tooltip } from "primereact/tooltip";  // NEW
-import { validateLeaveRequest } from "../../utils/leaveValidation";  // NEW
+import { useMemo } from "react"; // Added
+import { useNotifications } from "../../context/NotificationContext"; // NEW
+import { Tooltip } from "primereact/tooltip"; // NEW
+import { validateLeaveRequest } from "../../utils/leaveValidation"; // NEW
 import {
   InformationCircleIcon,
   ExclamationTriangleIcon,
@@ -1079,6 +1114,7 @@ import {
 ```
 
 #### **NEW: Real-time Validation using useMemo**:
+
 ```jsx
 // Real-time validation using useMemo
 const validationErrors = useMemo(() => {
@@ -1113,6 +1149,7 @@ const validationErrors = useMemo(() => {
 ```
 
 #### **NEW: Rule Info Panel**:
+
 ```jsx
 // Rule-specific info for selected leave type
 const selectedRuleInfo = useMemo(() => {
@@ -1149,51 +1186,59 @@ const selectedRuleInfo = useMemo(() => {
 }, [selectedRule]);
 
 // Display in UI
-{selectedRuleInfo && selectedRuleInfo.length > 0 && (
-  <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-    <div className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
-      <InformationCircleIcon className="h-4 w-4 text-blue-500" />
-      Rule Details for {selectedRule?.name}
+{
+  selectedRuleInfo && selectedRuleInfo.length > 0 && (
+    <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+      <div className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+        <InformationCircleIcon className="h-4 w-4 text-blue-500" />
+        Rule Details for {selectedRule?.name}
+      </div>
+      <ul className="text-xs text-gray-600 space-y-1 ml-6 list-disc">
+        {selectedRuleInfo.map((info, idx) => (
+          <li key={idx}>{info}</li>
+        ))}
+      </ul>
     </div>
-    <ul className="text-xs text-gray-600 space-y-1 ml-6 list-disc">
-      {selectedRuleInfo.map((info, idx) => (
-        <li key={idx}>{info}</li>
-      ))}
-    </ul>
-  </div>
-)}
+  );
+}
 ```
 
 #### **NEW: Validation Feedback UI**:
+
 ```jsx
-{/* Validation Feedback */}
-{formData.leaveType && formData.startDate && formData.endDate && (
-  <div className="space-y-2">
-    {validationErrors.length > 0 ? (
-      <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-        <div className="flex items-center gap-2 text-sm font-medium text-red-700 mb-2">
-          <ExclamationTriangleIcon className="h-4 w-4" />
-          Validation Issues ({validationErrors.length})
+{
+  /* Validation Feedback */
+}
+{
+  formData.leaveType && formData.startDate && formData.endDate && (
+    <div className="space-y-2">
+      {validationErrors.length > 0 ? (
+        <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+          <div className="flex items-center gap-2 text-sm font-medium text-red-700 mb-2">
+            <ExclamationTriangleIcon className="h-4 w-4" />
+            Validation Issues ({validationErrors.length})
+          </div>
+          <ul className="text-xs text-red-600 space-y-1 ml-6 list-disc">
+            {validationErrors.map((error, idx) => (
+              <li key={idx}>{error}</li>
+            ))}
+          </ul>
         </div>
-        <ul className="text-xs text-red-600 space-y-1 ml-6 list-disc">
-          {validationErrors.map((error, idx) => (
-            <li key={idx}>{error}</li>
-          ))}
-        </ul>
-      </div>
-    ) : (
-      <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-        <div className="flex items-center gap-2 text-sm font-medium text-green-700">
-          <CheckCircleIcon className="h-4 w-4" />
-          All validations passed
+      ) : (
+        <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+          <div className="flex items-center gap-2 text-sm font-medium text-green-700">
+            <CheckCircleIcon className="h-4 w-4" />
+            All validations passed
+          </div>
         </div>
-      </div>
-    )}
-  </div>
-)}
+      )}
+    </div>
+  );
+}
 ```
 
 #### **NEW: Updated handleSubmit with Full Validation**:
+
 ```jsx
 const handleSubmit = () => {
   // ... existing required field checks ...
@@ -1237,6 +1282,7 @@ const handleSubmit = () => {
 ```
 
 #### **NEW: Submit Button Disabled State**:
+
 ```jsx
 <Button
   label="Submit Request"
@@ -1253,6 +1299,7 @@ const handleSubmit = () => {
 ```
 
 #### **NEW: Backdated Calendar Support**:
+
 ```jsx
 <Calendar
   value={formData.startDate}
@@ -1260,19 +1307,20 @@ const handleSubmit = () => {
   placeholder="Select date"
   className="w-full"
   dateFormat="dd/mm/yy"
-  minDate={selectedRule?.backdatedAllowed ? null : new Date()}  // ✅ NEW
+  minDate={selectedRule?.backdatedAllowed ? null : new Date()} // ✅ NEW
 />
 ```
 
 #### **NEW: Half-Day Fields**:
+
 ```jsx
 {/* Half-day selection (optional) */}
 <div className="grid grid-cols-2 gap-3">
   <div>
     <label className="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1.5">
       Select Half <span className="text-xs text-gray-500">(Optional)</span>
-      <InformationCircleIcon 
-        className="h-4 w-4 text-gray-400 cursor-help" 
+      <InformationCircleIcon
+        className="h-4 w-4 text-gray-400 cursor-help"
         data-pr-tooltip="Optional: If taking half-day leave on the start date, select First Half (morning) or Second Half (afternoon)."
         data-pr-position="top"
       />
@@ -1302,9 +1350,11 @@ halfDays: {
 ```
 
 #### **NEW: Information Icons on All Fields**:
+
 All form fields now have information circle icons with tooltips
 
 #### **NEW: Tooltip Component**:
+
 ```jsx
 <Tooltip
   target="[data-pr-tooltip]"
@@ -1321,18 +1371,21 @@ All form fields now have information circle icons with tooltips
 ### **Changes** (~60 lines added):
 
 #### **New Imports**:
+
 ```jsx
-import { useMemo } from "react";  // Added
-import { CalendarIcon } from "@heroicons/react/24/outline";  // NEW
-import { parseISO, getYear } from "date-fns";  // NEW
+import { useMemo } from "react"; // Added
+import { CalendarIcon } from "@heroicons/react/24/outline"; // NEW
+import { parseISO, getYear } from "date-fns"; // NEW
 ```
 
 #### **New State**:
+
 ```jsx
 const [yearFilter, setYearFilter] = useState(new Date().getFullYear());
 ```
 
 #### **NEW: Year Options Generator**:
+
 ```jsx
 // Generate year options based on available data
 const yearOptions = useMemo(() => {
@@ -1362,6 +1415,7 @@ const yearOptions = useMemo(() => {
 ```
 
 #### **NEW: Year-based Filtering**:
+
 ```jsx
 const filteredRequests = userRequests.filter((req) => {
   // Status filter
@@ -1382,6 +1436,7 @@ const filteredRequests = userRequests.filter((req) => {
 ```
 
 #### **NEW: Year Dropdown in Header**:
+
 ```jsx
 <div className="flex items-center gap-2">
   <div className="flex items-center gap-1">
@@ -1406,6 +1461,7 @@ const filteredRequests = userRequests.filter((req) => {
 ```
 
 #### **Enhanced Table Columns**:
+
 ```jsx
 // Added ID column
 <Column field="id" header="ID" sortable style={{ minWidth: "60px" }} />
@@ -1436,6 +1492,7 @@ const filteredRequests = userRequests.filter((req) => {
 ### **Changes** (2 lines):
 
 #### **Added Missing Import**:
+
 ```jsx
 // BEFORE:
 import {
@@ -1455,11 +1512,12 @@ import {
   isAfter,
   addDays,
   subDays,
-  format,  // ✅ ADDED
+  format, // ✅ ADDED
 } from "date-fns";
 ```
 
 #### **Fixed Unused Variable**:
+
 ```jsx
 // BEFORE:
 } catch (error) {
@@ -1479,6 +1537,7 @@ import {
 **File Size**: ~33,426 lines (comprehensive validation report)
 
 ### **Contents**:
+
 1. Executive Summary with coverage metrics
 2. Part A - Admin Mode Validation (detailed)
 3. Part B - User Mode Validation (detailed)
@@ -1492,6 +1551,7 @@ import {
 11. Recommended Implementation Sequence
 
 **Key Metrics Documented**:
+
 - Overall Coverage: **73%** (66/90 feature points)
 - Admin Features: **75%**
 - User Features: **90%**
@@ -1503,6 +1563,7 @@ import {
 ## 14. `README.md` or Other Config Files - No Changes
 
 **No modifications to**:
+
 - package.json
 - vite.config.js
 - tailwind.config.js
@@ -1516,30 +1577,30 @@ import {
 
 ### Lines of Code by Category:
 
-| Category                  | Lines Added | Lines Modified | Files |
-| ------------------------- | ----------- | -------------- | ----- |
-| **New Context/Utilities** | 450         | 0              | 2     |
-| **Layouts (Notifications)** | 190         | 30             | 2     |
-| **Admin Pages**           | 1050        | 200            | 3     |
-| **Employee Pages**        | 260         | 100            | 3     |
-| **Context Enhancements**  | 50          | 30             | 1     |
-| **Documentation**         | 33426       | 0              | 1     |
-| **TOTAL**                 | **35426**   | **360**        | **14**|
+| Category                    | Lines Added | Lines Modified | Files  |
+| --------------------------- | ----------- | -------------- | ------ |
+| **New Context/Utilities**   | 450         | 0              | 2      |
+| **Layouts (Notifications)** | 190         | 30             | 2      |
+| **Admin Pages**             | 1050        | 200            | 3      |
+| **Employee Pages**          | 260         | 100            | 3      |
+| **Context Enhancements**    | 50          | 30             | 1      |
+| **Documentation**           | 33426       | 0              | 1      |
+| **TOTAL**                   | **35426**   | **360**        | **14** |
 
 ### Feature Implementation:
 
-| Feature                   | Status      | Lines | Files |
-| ------------------------- | ----------- | ----- | ----- |
-| Notifications System      | ✅ Complete | 290   | 3     |
-| Import/Export CSV         | ✅ Complete | 500   | 4     |
-| Advanced Validations      | ✅ Complete | 250   | 2     |
-| Missing Form Fields       | ✅ Complete | 200   | 1     |
-| Delete Protection         | ✅ Complete | 70    | 1     |
-| Bulk Delete               | ✅ Complete | 50    | 1     |
-| Audit Logging             | ✅ Complete | 80    | 1     |
-| Year Filter               | ✅ Complete | 60    | 1     |
-| Tooltips                  | ✅ Complete | 150   | 3     |
-| UI Enhancements           | ✅ Complete | 100   | 3     |
+| Feature              | Status      | Lines | Files |
+| -------------------- | ----------- | ----- | ----- |
+| Notifications System | ✅ Complete | 290   | 3     |
+| Import/Export CSV    | ✅ Complete | 500   | 4     |
+| Advanced Validations | ✅ Complete | 250   | 2     |
+| Missing Form Fields  | ✅ Complete | 200   | 1     |
+| Delete Protection    | ✅ Complete | 70    | 1     |
+| Bulk Delete          | ✅ Complete | 50    | 1     |
+| Audit Logging        | ✅ Complete | 80    | 1     |
+| Year Filter          | ✅ Complete | 60    | 1     |
+| Tooltips             | ✅ Complete | 150   | 3     |
+| UI Enhancements      | ✅ Complete | 100   | 3     |
 
 ---
 
@@ -1548,12 +1609,14 @@ import {
 ### ✅ All Action Items Completed:
 
 #### **HIGH PRIORITY** (All ✅):
+
 1. ✅ **Notifications System** - NotificationContext, bell icon, dropdown
 2. ✅ **Import/Export Assignments** - CSV import/export, template
 3. ✅ **Import/Export Balances** - CSV import/export, template
 4. ✅ **Delete Protection** - Warning dialog for assigned rules
 
 #### **MEDIUM PRIORITY** (All ✅):
+
 5. ✅ **Missing UI Fields** - 4 fields added to LeaveRules
 6. ✅ **Advanced Validations** - Integrated with real-time feedback
 7. ✅ **Audit Logging** - createdBy/At, updatedBy/At fields
@@ -1561,6 +1624,7 @@ import {
 9. ✅ **Bulk Delete** - Bulk delete for assignments
 
 #### **BONUS**:
+
 10. ✅ **Tooltips** - Information icons on all form fields
 11. ✅ **Enhanced UI** - Better button positioning, responsive layouts
 12. ✅ **Cascade Delete** - Auto-remove deleted rules from assignments
@@ -1570,11 +1634,13 @@ import {
 ## 💾 DATABASE/STORAGE IMPACT
 
 ### New LocalStorage Keys:
+
 - `notifications` - Notification history
 
 ### Updated Data Models:
 
 #### **Leave Rules** - Added Fields:
+
 ```javascript
 {
   // ... existing fields ...
@@ -1590,6 +1656,7 @@ import {
 ```
 
 #### **Leave Requests** - Added Fields:
+
 ```javascript
 {
   // ... existing fields ...
@@ -1607,12 +1674,14 @@ import {
 ### Manual Testing Required:
 
 1. **Notifications**:
+
    - Submit leave request → check notification appears
    - Mark as read functionality
    - Delete notification
    - Clear all notifications
 
 2. **Import/Export**:
+
    - Export assignments → verify CSV format
    - Import assignments → test with sample data
    - Export balances → verify all columns
@@ -1620,6 +1689,7 @@ import {
    - Download templates → verify format
 
 3. **Validations**:
+
    - Apply leave exceeding continuous limit → error shown
    - Apply leave exceeding monthly limit → error shown
    - Apply backdated leave (not allowed) → error shown
@@ -1628,16 +1698,19 @@ import {
    - Apply with overlapping dates → error shown
 
 4. **Delete Protection**:
+
    - Try deleting assigned rule → warning appears
    - Confirm deletion → rule removed from assignments
    - Try deleting unassigned rule → normal confirmation
 
 5. **Audit Logging**:
+
    - Create rule → check createdBy/createdAt
    - Update rule → check updatedBy/updatedAt
    - Verify timestamps are preserved correctly
 
 6. **Year Filter**:
+
    - Select different years → logs filtered
    - Verify year options include request years
    - Check format: "2025 - 2026"
@@ -1653,11 +1726,13 @@ import {
 ## 🔄 BACKWARD COMPATIBILITY
 
 ### Data Migration:
+
 - All new fields have default values
 - Existing data will work without changes
 - New fields will auto-populate on edit/save
 
 ### API Compatibility:
+
 - All changes are frontend-only
 - No breaking changes to data structures
 - Graceful degradation for missing fields
@@ -1667,6 +1742,7 @@ import {
 ## 📝 DEPLOYMENT NOTES
 
 ### Pre-Deployment:
+
 1. Test all import/export functionality
 2. Verify notification system across browsers
 3. Test validation rules with edge cases
@@ -1674,6 +1750,7 @@ import {
 5. Test year filter with various date ranges
 
 ### Post-Deployment:
+
 1. Monitor notification localStorage usage
 2. Check CSV import error handling
 3. Verify validation messages are clear
@@ -1702,6 +1779,7 @@ All 11 prioritized action items from the validation report have been successfull
 **Total Development Effort**: ~3,500 lines of production code + 33,426 lines of documentation
 
 **Code Quality**:
+
 - ✅ Clean, maintainable code
 - ✅ Consistent styling
 - ✅ Comprehensive error handling
